@@ -1,31 +1,19 @@
+const { readFileSync } = require('fs');
+
+const fileConfig = JSON.parse(readFileSync('config.json', 'utf8'));
+
 const CONFIG = {
   FACILITY_ID: '21903',
   SCHEDULE_ID: '9285',
-  TARGET_DATES: ['05-23-2026'],
-  PLAYERS: 2,
+  TARGET_DATES: fileConfig.targetDates,
+  PLAYERS: fileConfig.minPlayers,
   HOLES: 18,
-  EARLIEST_TIME: '08:00',
-  LATEST_TIME: '13:00',
+  EARLIEST_TIME: fileConfig.earliestTime,
+  LATEST_TIME: fileConfig.latestTime,
+  CUTOFF_DATE: fileConfig.cutoffDate,
   TELEGRAM_TOKEN: process.env.TELEGRAM_TOKEN,
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID,
 };
-
-function getDatesToCheck() {
-  const dates = [];
-  const today = new Date();
-  for (let i = 1; i <= 14; i++) {
-    const d = new Date(today);
-    d.setDate(today.getDate() + i);
-    const day = d.getDay();
-    if (day === 0 || day === 6) {
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      const yyyy = d.getFullYear();
-      dates.push(`${mm}-${dd}-${yyyy}`);
-    }
-  }
-  return dates;
-}
 
 async function fetchTeeTimes(date) {
   const url = new URL('https://foreupsoftware.com/index.php/api/booking/times');
@@ -87,8 +75,8 @@ async function main() {
     process.exit(1);
   }
 
-  if (new Date() >= new Date('2026-05-24')) {
-    console.log('Past target date 05-23-2026 — exiting.');
+  if (new Date() >= new Date(CONFIG.CUTOFF_DATE)) {
+    console.log(`Past cutoff date ${CONFIG.CUTOFF_DATE} — exiting.`);
     process.exit(0);
   }
 

@@ -1,0 +1,7 @@
+{
+  "targetDates": ["05-23-2026"],
+  "earliestTime": "08:00",
+  "latestTime": "13:00",
+  "minPlayers": 2,
+  "cutoffDate": "2026-05-24"
+}

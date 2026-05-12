@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⛳ Rustic Canyon Sniper</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f4f0;
+      color: #222;
+      padding: 20px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 1.3rem; }
+    .subtitle { color: #777; font-size: 0.8rem; margin-top: 2px; }
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .card-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #aaa;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 4px;
+      margin-top: 12px;
+    }
+    label:first-of-type { margin-top: 0; }
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+      background: #fafafa;
+    }
+    input:focus { border-color: #4caf50; background: white; }
+    .row { display: flex; gap: 10px; }
+    .row input { flex: 1; }
+    .btn {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-green { background: #4caf50; color: white; }
+    .btn-gray { background: #eee; color: #444; }
+    .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-row .btn { flex: 1; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-active { background: #e8f5e9; color: #2e7d32; }
+    .badge-stopped { background: #fce4ec; color: #b71c1c; }
+    .run-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid #f5f5f5;
+      font-size: 0.85rem;
+    }
+    .run-row:last-child { border-bottom: none; }
+    .run-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-success { background: #4caf50; }
+    .dot-failure { background: #e53935; }
+    .dot-running { background: #fb8c00; }
+    .run-label { font-weight: 600; flex: 1; }
+    .run-time { color: #aaa; font-size: 0.78rem; }
+    .empty { color: #aaa; font-size: 0.85rem; padding: 6px 0; }
+    .token-hint {
+      font-size: 0.72rem;
+      color: #aaa;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+    .change-token {
+      font-size: 0.72rem;
+      color: #aaa;
+      cursor: pointer;
+      text-decoration: underline;
+      float: right;
+      margin-top: -2px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #222;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s;
+      white-space: nowrap;
+    }
+    .toast.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>⛳ Rustic Canyon Sniper</h1>
+      <div class="subtitle">Tee time alert bot</div>
+    </div>
+    <div id="statusBadge"></div>
+  </div>
+
+  <!-- Token setup -->
+  <div class="card" id="tokenCard">
+    <div class="card-title">GitHub Access</div>
+    <label>Personal Access Token</label>
+    <input type="password" id="tokenInput" placeholder="ghp_..." autocomplete="off">
+    <div class="token-hint">
+      Needs <strong>repo</strong> scope (classic token) or fine-grained with
+      <strong>Contents</strong> + <strong>Actions</strong> write access.<br>
+      Stored in your browser only — never sent anywhere except GitHub.
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="saveToken()">Save Token</button>
+    </div>
+  </div>
+
+  <!-- Config -->
+  <div class="card" id="configCard" style="display:none">
+    <div class="card-title">
+      Configuration
+      <span class="change-token" onclick="showTokenCard()">change token</span>
+    </div>
+
+    <label>Target Date</label>
+    <input type="date" id="targetDate">
+
+    <label>Stop Sniping After</label>
+    <input type="date" id="cutoffDate">
+
+    <label>Time Window</label>
+    <div class="row">
+      <input type="time" id="earliestTime">
+      <input type="time" id="latestTime">
+    </div>
+
+    <label>Min Players Available</label>
+    <input type="number" id="minPlayers" min="1" max="4" style="max-width:80px">
+
+    <div class="btn-row">
+      <button class="btn btn-gray" id="saveBtn" onclick="saveConfig()">Save Config</button>
+      <button class="btn btn-green" id="runBtn" onclick="runNow()">▶ Run Now</button>
+    </div>
+  </div>
+
+  <!-- Recent runs -->
+  <div class="card" id="runsCard" style="display:none">
+    <div class="card-title">Recent Runs</div>
+    <div id="runsList"><div class="empty">Loading…</div></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const OWNER = 'revevan';
+    const REPO  = 'golf-course-sniper';
+    const API   = 'https://api.github.com';
+
+    let token = localStorage.getItem('gh_token');
+    let configSha = null;
+
+    function gh(path, opts = {}) {
+      return fetch(API + path, {
+        ...opts,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(opts.headers || {}),
+        },
+      });
+    }
+
+    let toastTimer;
+    function toast(msg, ms = 2800) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), ms);
+    }
+
+    // MM-DD-YYYY ↔ YYYY-MM-DD
+    function toHtml(s)    { const [mm,dd,yyyy] = s.split('-'); return `${yyyy}-${mm}-${dd}`; }
+    function toForeUp(s)  { const [yyyy,mm,dd] = s.split('-'); return `${mm}-${dd}-${yyyy}`; }
+
+    function saveToken() {
+      const t = document.getElementById('tokenInput').value.trim();
+      if (!t) { toast('Paste your token first'); return; }
+      token = t;
+      localStorage.setItem('gh_token', t);
+      init();
+    }
+
+    function showTokenCard() {
+      document.getElementById('tokenCard').style.display = 'block';
+      document.getElementById('tokenInput').value = token || '';
+    }
+
+    async function loadConfig() {
+      const res = await gh(`/repos/${OWNER}/${REPO}/contents/config.json`);
+      if (!res.ok) throw new Error('Could not load config.json — check your token');
+      const data = await res.json();
+      configSha = data.sha;
+      return JSON.parse(atob(data.content.replace(/\n/g, '')));
+    }
+
+    function updateStatus(config) {
+      const el = document.getElementById('statusBadge');
+      const active = new Date() < new Date(config.cutoffDate);
+      el.innerHTML = `<span class="badge ${active ? 'badge-active' : 'badge-stopped'}">${active ? '🟢 Active' : '🔴 Stopped'}</span>`;
+    }
+
+    async function saveConfig() {
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      try {
+        const config = {
+          targetDates:  [toForeUp(document.getElementById('targetDate').value)],
+          earliestTime:  document.getElementById('earliestTime').value,
+          latestTime:    document.getElementById('latestTime').value,
+          minPlayers:    parseInt(document.getElementById('minPlayers').value, 10),
+          cutoffDate:    document.getElementById('cutoffDate').value,
+        };
+        const content = btoa(JSON.stringify(config, null, 2) + '\n');
+        const res = await gh(`/repos/${OWNER}/${REPO}/contents/config.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'Update sniper config', content, sha: configSha }),
+        });
+        if (!res.ok) throw new Error('Save failed — check token permissions');
+        const data = await res.json();
+        configSha = data.content.sha;
+        updateStatus(config);
+        toast('✅ Config saved');
+      } catch (e) {
+        toast('❌ ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Config';
+      }
+    }
+
+    async function runNow() {
+      const btn = document.getElementById('runBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Triggering…';
+      try {
+        const res = await gh(`/repos/${OWNER}/${REPO}/actions/workflows/snipe.yml/dispatches`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ref: 'main' }),
+        });
+        if (!res.ok) throw new Error('Could not trigger run');
+        toast('▶ Run triggered — refreshing in 10s…');
+        setTimeout(loadRuns, 10000);
+      } catch (e) {
+        toast('❌ ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '▶ Run Now';
+      }
+    }
+
+    async function loadRuns() {
+      const el = document.getElementById('runsList');
+      try {
+        const res = await gh(`/repos/${OWNER}/${REPO}/actions/runs?per_page=8`);
+        if (!res.ok) throw new Error();
+        const { workflow_runs: runs = [] } = await res.json();
+        if (!runs.length) { el.innerHTML = '<div class="empty">No runs yet.</div>'; return; }
+        el.innerHTML = runs.map(r => {
+          const d = new Date(r.created_at);
+          const ts = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                   + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+          const running = r.status === 'in_progress';
+          const ok = r.conclusion === 'success';
+          const dotClass = running ? 'dot-running' : ok ? 'dot-success' : 'dot-failure';
+          const label = running ? 'Running' : ok ? 'Done' : 'Failed';
+          return `<div class="run-row">
+            <div class="run-dot ${dotClass}"></div>
+            <div class="run-label">${label}</div>
+            <div class="run-time">${ts}</div>
+          </div>`;
+        }).join('');
+      } catch {
+        el.innerHTML = '<div class="empty">Could not load runs.</div>';
+      }
+    }
+
+    async function init() {
+      if (!token) {
+        document.getElementById('tokenCard').style.display = 'block';
+        return;
+      }
+      document.getElementById('tokenCard').style.display = 'none';
+      document.getElementById('configCard').style.display = 'block';
+      document.getElementById('runsCard').style.display = 'block';
+      try {
+        const config = await loadConfig();
+        document.getElementById('targetDate').value   = toHtml(config.targetDates[0]);
+        document.getElementById('earliestTime').value = config.earliestTime;
+        document.getElementById('latestTime').value   = config.latestTime;
+        document.getElementById('minPlayers').value   = config.minPlayers;
+        document.getElementById('cutoffDate').value   = config.cutoffDate;
+        updateStatus(config);
+        await loadRuns();
+      } catch (e) {
+        toast('❌ ' + e.message);
+        showTokenCard();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
