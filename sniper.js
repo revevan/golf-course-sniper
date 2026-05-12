@@ -6,7 +6,8 @@ const CONFIG = {
   HOLES: 18,
   EARLIEST_TIME: '07:00',
   LATEST_TIME: '10:00',
-  NTFY_TOPIC: process.env.NTFY_TOPIC,
+  TELEGRAM_TOKEN: process.env.TELEGRAM_TOKEN,
+  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID,
 };
 
 function getDatesToCheck() {
@@ -62,18 +63,17 @@ function filterTimes(times) {
 }
 
 async function sendNotification(date, slots) {
-  const lines = slots.map(s => `  • ${getHHMM(s.time)} — ${s.available_spots} spots ($${s.green_fee + s.cart_fee}/pp)`).join('\n');
-  const body = `Rustic Canyon has tee times on ${date}:\n${lines}\n\nBook now: https://foreupsoftware.com/index.php/booking/21903/9285`;
+  const lines = slots.map(s => `• ${getHHMM(s.time)} — ${s.available_spots} spots ($${s.green_fee + s.cart_fee}/pp)`).join('\n');
+  const text = `⛳ *Tee Time Available — Rustic Canyon*\n${date}\n${lines}\n\n[Book now](https://foreupsoftware.com/index.php/booking/21903/9285)`;
 
-  await fetch(`https://ntfy.sh/${CONFIG.NTFY_TOPIC}`, {
+  await fetch(`https://api.telegram.org/bot${CONFIG.TELEGRAM_TOKEN}/sendMessage`, {
     method: 'POST',
-    headers: {
-      'Title': '⛳ Tee Time Available — Rustic Canyon',
-      'Priority': 'urgent',
-      'Tags': 'golf,bell',
-      'Content-Type': 'text/plain',
-    },
-    body,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: CONFIG.TELEGRAM_CHAT_ID,
+      text,
+      parse_mode: 'Markdown',
+    }),
   });
 
   console.log(`Notification sent for ${date}: ${slots.length} slot(s) found`);
@@ -82,8 +82,8 @@ async function sendNotification(date, slots) {
 async function main() {
   console.log(`Running tee time sniper — ${new Date().toISOString()}`);
 
-  if (!CONFIG.NTFY_TOPIC) {
-    console.error('Error: NTFY_TOPIC environment variable is not set.');
+  if (!CONFIG.TELEGRAM_TOKEN || !CONFIG.TELEGRAM_CHAT_ID) {
+    console.error('Error: TELEGRAM_TOKEN and TELEGRAM_CHAT_ID environment variables must be set.');
     process.exit(1);
   }
 
