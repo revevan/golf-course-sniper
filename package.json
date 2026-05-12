@@ -1,0 +1,12 @@
+{
+  "name": "rustic-canyon-sniper",
+  "version": "1.0.0",
+  "description": "Tee time alert bot for Rustic Canyon Golf Course",
+  "main": "sniper.js",
+  "scripts": {
+    "start": "node sniper.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,26 @@
+name: Tee Time Sniper
+
+on:
+  schedule:
+    # Every 10 minutes, 6am–11am PT (13:00–18:00 UTC) on weekdays
+    - cron: '*/10 13-18 * * 1-5'
+    # Every 10 minutes, 6am–11am PT on weekends
+    - cron: '*/10 13-18 * * 0,6'
+  workflow_dispatch:
+
+jobs:
+  snipe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run sniper
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: node sniper.js
