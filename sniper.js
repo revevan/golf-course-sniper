@@ -87,6 +87,11 @@ async function main() {
     process.exit(1);
   }
 
+  if (new Date() >= new Date('2026-05-24')) {
+    console.log('Past target date 05-23-2026 — exiting.');
+    process.exit(0);
+  }
+
   for (const date of CONFIG.TARGET_DATES) {
     try {
       const times = await fetchTeeTimes(date);
