@@ -1,4 +1,4 @@
-const { readFileSync } = require('fs');
+const { readFileSync, appendFileSync, mkdirSync } = require('fs');
 
 const fileConfig = JSON.parse(readFileSync('config.json', 'utf8'));
 
@@ -50,6 +50,21 @@ function filterTimes(times) {
   });
 }
 
+function persistSnapshot(date, slots) {
+  mkdirSync('snapshots', { recursive: true });
+  const record = {
+    polledAt: new Date().toISOString(),
+    date,
+    slots: slots.map(s => ({
+      time: s.time,
+      available_spots: s.available_spots,
+      green_fee: s.green_fee,
+      cart_fee: s.cart_fee,
+    })),
+  };
+  appendFileSync(`snapshots/${date}.ndjson`, JSON.stringify(record) + '\n', 'utf8');
+}
+
 async function sendNotification(date, slots) {
   const lines = slots.map(s => `• ${getHHMM(s.time)} — ${s.available_spots} spots ($${s.green_fee + s.cart_fee}/pp)`).join('\n');
   const text = `⛳ *Tee Time Available — Rustic Canyon*\n${date}\n${lines}\n\n[Book now](https://foreupsoftware.com/index.php/booking/21903/9285)`;
@@ -83,6 +98,7 @@ async function main() {
   for (const date of CONFIG.TARGET_DATES) {
     try {
       const times = await fetchTeeTimes(date);
+      persistSnapshot(date, times);
       const matches = filterTimes(times);
 
       if (matches.length > 0) {
